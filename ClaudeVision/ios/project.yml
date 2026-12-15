@@ -8,7 +8,7 @@ options:
 packages:
   meta-wearables-dat-ios:
     url: https://github.com/meta/meta-wearables-dat-ios
-    exactVersion: "1.1.1"
+    exactVersion: "1.0.1"
 
 targets:
   ClaudeVision:
