@@ -27,6 +27,9 @@ protocol FrameSource: AnyObject {
 }
 
 enum FrameSourceStatus {
+    /// Live diagnostic text shown while connecting (set by RayBanManager).
+    nonisolated(unsafe) static var detail: String = ""
+
     case disconnected
     case connecting
     case connected
@@ -35,7 +38,7 @@ enum FrameSourceStatus {
     var label: String {
         switch self {
         case .disconnected: return "Disconnected"
-        case .connecting: return "Connecting..."
+        case .connecting: return FrameSourceStatus.detail.isEmpty ? "Connecting..." : "Connecting – \(FrameSourceStatus.detail)"
         case .connected: return "Connected"
         case .error(let msg): return "Error: \(msg)"
         }

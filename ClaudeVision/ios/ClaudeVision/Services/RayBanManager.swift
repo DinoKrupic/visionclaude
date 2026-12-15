@@ -34,6 +34,9 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
     private var frameToken: AnyListenerToken?
     private var errorToken: AnyListenerToken?
     private var deviceMonitorTask: Task<Void, Never>?
+    private var diagnosticsTask: Task<Void, Never>?
+    private var lastSessionState = "–"
+    private var lastStreamState = "–"
     private var registrationTask: Task<Void, Never>?
 
     private var frameInterval: TimeInterval = 1.0
@@ -125,6 +128,7 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
         let wearables = Wearables.shared
         let selector = AutoDeviceSelector(wearables: wearables)
         self.deviceSelector = selector
+        startDiagnostics()
 
         deviceMonitorTask = Task { @MainActor in
             for await device in selector.activeDeviceStream() {
@@ -179,7 +183,40 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
         }
     }
 
+    private func startDiagnostics() {
+        diagnosticsTask?.cancel()
+        diagnosticsTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                self.updateDiagnostics()
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+            }
+        }
+    }
+
+    private func updateDiagnostics() {
+        let w = Wearables.shared
+        let ids = w.devices
+        var parts: [String] = ["reg=\(w.registrationState.description)", "enheder=\(ids.count)"]
+        for id in ids.prefix(2) {
+            if let d = w.deviceForIdentifier(id) {
+                parts.append("\(d.nameOrId()): link=\(d.linkState) kompat=\(d.compatibility()) på=\(d.donState) hængsler=\(d.hingeState)")
+            }
+        }
+        parts.append("aktiv=\(deviceSelector?.activeDevice != nil ? "ja" : "nej")")
+        parts.append("session=\(lastSessionState)")
+        parts.append("stream=\(lastStreamState)")
+        let text = parts.joined(separator: " | ")
+        FrameSourceStatus.detail = text
+        if case .connecting = connectionStatus {
+            connectionStatus = .disconnected
+            connectionStatus = .connecting  // re-publish so the label refreshes
+        }
+        print("[RayBan] diag: \(text)")
+    }
+
     private func handleSessionState(_ state: DeviceSessionState) {
+        lastSessionState = "\(state)"
         print("[RayBan] Session state: \(state)")
         switch state {
         case .started:
@@ -229,6 +266,7 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     print("[RayBan] Stream state: \(state)")
+                    self.lastStreamState = "\(state)"
                     switch state {
                     case .streaming:
                         self.isRunning = true
@@ -292,6 +330,11 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
     }
 
     func stop() {
+        diagnosticsTask?.cancel()
+        diagnosticsTask = nil
+        FrameSourceStatus.detail = ""
+        lastSessionState = "–"
+        lastStreamState = "–"
         camera?.stop()
         deviceSession?.stop()
         cleanupSession()
