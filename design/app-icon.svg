@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#2a1d17"/>
+      <stop offset="0.55" stop-color="#140f0d"/>
+      <stop offset="1" stop-color="#060505"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff9a4d" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff9a4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="42%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#ffd2a3"/>
+      <stop offset="0.35" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#c2410c"/>
+    </radialGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4e8"/>
+      <stop offset="1" stop-color="#e9cdb3"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- ambient glow behind left lens -->
+  <circle cx="340" cy="512" r="300" fill="url(#glow)"/>
+    <!-- glasses frame -->
+  <g fill="none" stroke="url(#frame)" stroke-width="44" stroke-linecap="round">
+    <circle cx="340" cy="512" r="140"/>
+    <circle cx="684" cy="512" r="140"/>
+    <path d="M 476 478 Q 512 440 548 478"/>
+  </g>
+  <!-- left lens: glowing eye/iris -->
+  <circle cx="340" cy="512" r="74" fill="#ff8a3d" filter="url(#soft)" opacity="0.9"/>
+  <circle cx="340" cy="512" r="66" fill="url(#iris)"/>
+  <circle cx="340" cy="512" r="24" fill="#1a0d06"/>
+  <circle cx="319" cy="490" r="13" fill="#fff6ea" opacity="0.95"/>
+  <!-- right lens: four-point sparkle -->
+  <g transform="translate(684 512)">
+    <path d="M 0 -96 C 10 -24 24 -10 96 0 C 24 10 10 24 0 96 C -10 24 -24 10 -96 0 C -24 -10 -10 -24 0 -96 Z" fill="#ff8a3d" filter="url(#soft)" opacity="0.6"/>
+    <path d="M 0 -90 C 9 -22 22 -9 90 0 C 22 9 9 22 0 90 C -9 22 -22 9 -90 0 C -22 -9 -9 -22 0 -90 Z" fill="#fff1e2"/>
+    <path d="M 58 -70 C 61 -60 64 -57 74 -54 C 64 -51 61 -48 58 -38 C 55 -48 52 -51 42 -54 C 52 -57 55 -60 58 -70 Z" fill="#ffb27a"/>
+  </g>
+</svg>
