@@ -131,11 +131,26 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
                 self.hasActiveDevice = device != nil
                 self.glassesName = device != nil ? "Ray-Ban Meta" : "No Device"
                 print("[RayBan] Active device: \(device != nil)")
+                if device != nil && self.deviceSession == nil {
+                    self.createAndStartSession()
+                } else if device == nil && self.deviceSession == nil {
+                    self.connectionStatus = .connecting
+                }
             }
         }
 
+        if selector.activeDevice != nil {
+            createAndStartSession()
+        } else {
+            print("[RayBan] Waiting for glasses to become available...")
+            connectionStatus = .connecting
+        }
+    }
+
+    private func createAndStartSession() {
+        guard deviceSession == nil, let selector = deviceSelector else { return }
         do throws(DeviceSessionError) {
-            let session = try wearables.createSession(deviceSelector: selector)
+            let session = try Wearables.shared.createSession(deviceSelector: selector)
             self.deviceSession = session
             sessionStateToken = session.statePublisher.listen { [weak self] state in
                 Task { @MainActor [weak self] in self?.handleSessionState(state) }
@@ -149,8 +164,18 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
             try session.start()
         } catch {
             print("[RayBan] createSession/start failed: \(error)")
-            connectionStatus = .error("Glasses session failed: \(error.description)")
-            cleanupSession()
+            deviceSession = nil
+            if error == .noEligibleDevice {
+                // Keep waiting: the device monitor retries when glasses become active.
+                connectionStatus = .error("Venter på brillerne – tag dem på og tjek at de er forbundet i Meta AI.")
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    guard let self, self.deviceSelector != nil, self.deviceSession == nil else { return }
+                    self.createAndStartSession()
+                }
+            } else {
+                connectionStatus = .error("Glasses session failed: \(error.description)")
+            }
         }
     }
 
@@ -160,8 +185,12 @@ class RayBanManager: NSObject, ObservableObject, FrameSource {
         case .started:
             if camera == nil { Task { await self.beginCameraStream() } }
         case .stopped:
-            cleanupSession()
-            connectionStatus = .disconnected
+            stateToken = nil; frameToken = nil; errorToken = nil
+            sessionStateToken = nil; sessionErrorToken = nil
+            camera = nil
+            deviceSession = nil
+            isRunning = false
+            connectionStatus = hasActiveDevice ? .connecting : .disconnected
         case .paused, .starting, .stopping, .idle:
             if !isRunning { connectionStatus = .connecting }
         @unknown default:
