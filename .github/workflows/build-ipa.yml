@@ -1,0 +1,67 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ClaudeVision/ios/**'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Build (no code signing)
+        working-directory: ClaudeVision/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ClaudeVision.xcodeproj \
+            -scheme ClaudeVision \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build | tail -200
+
+      - name: Package IPA
+        working-directory: ClaudeVision/ios
+        run: |
+          APP=build/Build/Products/Release-iphoneos/ClaudeVision.app
+          test -d "$APP"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry ../../VisionClaude.ipa Payload
+          ls -lh ../../VisionClaude.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionClaude-ipa
+          path: VisionClaude.ipa
+
+      - name: Publish as release "latest-ipa"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest-ipa --yes --cleanup-tag || true
+          gh release create latest-ipa VisionClaude.ipa \
+            --title "VisionClaude IPA (unsigned, build ${{ github.run_number }})" \
+            --notes "Usigneret build fra GitHub Actions. Installeres med SideStore eller Sideloadly." \
+            --prerelease

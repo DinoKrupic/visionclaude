@@ -35,7 +35,7 @@ const ENV_FILE = join(STATE_DIR, '.env')
 
 // Load .env for ElevenLabs key
 try {
-  for (const line of readFileSync(ENV_FILE, 'utf8').split('\n')) {
+  for (const line of readFileSync(ENV_FILE, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^(\w+)=(.*)$/)
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2]
   }
@@ -531,4 +531,15 @@ log(`   Dashboard:  http://localhost:${PORT}`)
 log(`   Enter token in iOS app → Settings → Channel Token`)
 
 // Auto-open dashboard in default browser
-Bun.spawn(['open', `http://localhost:${PORT}`], { stdout: 'ignore', stderr: 'ignore' })
+// (cross-platform: macOS 'open', Windows 'start', Linux 'xdg-open'; never crash if missing)
+if (process.env.VISIONCLAUDE_NO_BROWSER !== '1') {
+  try {
+    const dash = `http://localhost:${PORT}`
+    const cmd = process.platform === 'darwin' ? ['open', dash]
+      : process.platform === 'win32' ? ['cmd', '/c', 'start', '', dash]
+      : ['xdg-open', dash]
+    Bun.spawn(cmd, { stdout: 'ignore', stderr: 'ignore' })
+  } catch (e) {
+    log(`(could not auto-open dashboard: ${e})`)
+  }
+}
