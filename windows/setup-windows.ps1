@@ -21,7 +21,7 @@ if (-not $isAdmin) { Write-Warning "Ikke administrator: firewall- og strømindst
 # 1. Bun
 if (-not (Have bun)) {
   Write-Host "[1/5] Installerer Bun..." -ForegroundColor Yellow
-  winget install --id Oven-sh.Bun -e --accept-source-agreements --accept-package-agreements
+  Invoke-RestMethod https://bun.sh/install.ps1 | Invoke-Expression
   Refresh-Path
 } else { Write-Host "[1/5] Bun findes: $(bun --version)" -ForegroundColor Green }
 
