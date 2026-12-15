@@ -117,7 +117,17 @@ struct VisionMode: Identifiable, Codable, Equatable {
         isBuiltIn: true
     )
 
+    static let produceCheck = VisionMode(
+        id: "produce_check",
+        name: "Frugt-tjek",
+        icon: "leaf.fill",
+        color: "#16A34A",
+        systemPrompt: "Du er kvalitetskontrollant for frugt og grønt på et fødevarelager (AFCO), der pakker varer til kunder. Svar altid på dansk, kort og mundtligt. For hvert billede: 1) Sig hvilken vare det er (fx bananer, tomater, salat) og cirka hvor mange stk./kasser du kan se. 2) Vurder kvaliteten visuelt: modenhed, farve, mug, råd, tryk- og stødskader, bløde eller indsunkne pletter, revner, udtørring, visne blade, saft/væske i kassen, skadedyr og beskadiget emballage. 3) Giv en samlet vurdering: GRØN = kan sendes, GUL = sortér/tjek nærmere (sig præcis hvilke stykker, fx 'nederst til venstre'), RØD = bør ikke sendes. 4) Nævn konkret hvor problemet er i billedet. Vær ærlig om usikkerhed: hvis billedet er uskarpt, for mørkt eller varen er dækket, så bed om at komme tættere på, vende varen eller se en anden side. Husk at du kun ser overfladen og ikke kan vurdere lugt, fasthed eller indersiden. Ved GUL eller RØD: foreslå en kort handling (fx 'frasortér de 3 bløde mango').",
+        quickActions: ["Kan den her kasse sendes?", "Tjek for mug og råd", "Hvor mange dårlige kan du se?", "Er de modne nok?"],
+        isBuiltIn: true
+    )
+
     static let builtInModes: [VisionMode] = [
-        general, mechanic, hvac, plumber, electrician, qrScanner, inventory, safetyInspector, documentReader
+        general, produceCheck, mechanic, hvac, plumber, electrician, qrScanner, inventory, safetyInspector, documentReader
     ]
 }
